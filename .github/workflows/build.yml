@@ -50,10 +50,12 @@ jobs:
           name: Verse
           path: build/Verse.apk
           if-no-files-found: error
+
       # Releases must always be signed with the same key, or phones/TVs refuse the update. So publish only
       # when the permanent key is configured (repository secrets SIGNING_KEYSTORE_B64 + SIGNING_PASS).
       - name: Publish release
-        if: github.event_name != 'pull_request' && env.HAS_KEY == 'true'        env:
+        if: github.event_name != 'pull_request' && env.HAS_KEY == 'true'
+        env:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG="v1.${{ github.run_number }}"
