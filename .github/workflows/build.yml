@@ -6,9 +6,14 @@ on:
   pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   apk:
     runs-on: ubuntu-latest
+    env:
+      HAS_KEY: ${{ secrets.SIGNING_KEYSTORE_B64 != '' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -43,7 +48,15 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: Verse
-          path: |
-            build/Verse.apk
-            build/VerseRemote.apk
+          path: build/Verse.apk
           if-no-files-found: error
+      # Releases must always be signed with the same key, or phones/TVs refuse the update. So publish only
+      # when the permanent key is configured (repository secrets SIGNING_KEYSTORE_B64 + SIGNING_PASS).
+      - name: Publish release
+        if: github.event_name != 'pull_request' && env.HAS_KEY == 'true'        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="v1.${{ github.run_number }}"
+          gh release create "$TAG" build/Verse.apk --title "Verse $TAG (TV)" \
+            --notes "Verse for Android TV / Google TV. Install on the TV; control it from your phone with Synced." \
+            --target "${{ github.sha }}" --latest

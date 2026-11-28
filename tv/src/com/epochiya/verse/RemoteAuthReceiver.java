@@ -5,7 +5,7 @@ import android.content.Context;
 import android.content.Intent;
 
 /**
- * Verse Remote sends a fresh random token here over ADB before each session:
+ * Synced sends a fresh random token here over ADB before each session:
  * am broadcast -n com.epochiya.verse/.RemoteAuthReceiver --es token ...
  * The manifest requires the DUMP permission, which the ADB shell has and ordinary apps cannot get.
  */

@@ -49,7 +49,6 @@ public class BrowserActivity extends Activity implements Tab.Host, RemoteServer.
     private TextView shield, tabCount;
     private ProgressBar progress;
     private FrameLayout pageArea;
-    private CursorView cursor;
     private LinearLayout notice;
     private TextView noticeText;
     private TextView noticeGo;
@@ -190,9 +189,7 @@ public class BrowserActivity extends Activity implements Tab.Host, RemoteServer.
         column.addView(progress, new LinearLayout.LayoutParams(MATCH, ui.dp(3)));
 
         pageArea = new FrameLayout(this);
-        pageArea.setFocusable(true);
-        cursor = new CursorView(this);
-        pageArea.addView(cursor, new FrameLayout.LayoutParams(MATCH, MATCH));
+        pageArea.setFocusable(false);
         column.addView(pageArea, new LinearLayout.LayoutParams(MATCH, 0, 1f));
         root.addView(column, new FrameLayout.LayoutParams(MATCH, MATCH));
 
@@ -223,8 +220,6 @@ public class BrowserActivity extends Activity implements Tab.Host, RemoteServer.
         ui = new Ui(this, prefs);
         address.setBackground(ui.focusable(24, Ui.SURFACE));
         notice.setBackground(ui.round(0xFF2A1F1A, 18));
-        cursor.setAccent(ui.accent);
-        cursor.setSpeed(prefs.cursorSpeed());
         progress.setProgressTintList(android.content.res.ColorStateList.valueOf(ui.accent));
         for (int i = 0; i < toolbar.getChildCount(); i++) {
             View v = toolbar.getChildAt(i);
@@ -272,7 +267,7 @@ public class BrowserActivity extends Activity implements Tab.Host, RemoteServer.
             current.web.onPause();
         }
         current = t;
-        pageArea.addView(t.web, 0, new FrameLayout.LayoutParams(MATCH, MATCH));
+        pageArea.addView(t.web, new FrameLayout.LayoutParams(MATCH, MATCH));
         t.web.onResume();
         enterBrowsing();
         onTabChanged(t);
@@ -369,6 +364,7 @@ public class BrowserActivity extends Activity implements Tab.Host, RemoteServer.
             notice.setVisibility(View.VISIBLE);
             browsing = false;
             notice.getChildAt(notice.getChildCount() - 1).requestFocus();
+            remote.pushState();
         });
     }
 
@@ -378,18 +374,21 @@ public class BrowserActivity extends Activity implements Tab.Host, RemoteServer.
     }
 
     private void hideNotice() {
+        if (notice.getVisibility() != View.VISIBLE) return;
         notice.setVisibility(View.GONE);
         enterBrowsing();
+        remote.pushState();
     }
 
-    // ---------- remote keys ----------
+    // ---------- TV remote ----------
+    // No on-screen cursor: the D-pad moves between links and buttons (WebView's own spatial navigation) and
+    // scrolls. For a real pointer, use the Synced app's touchpad, which works in Verse like in any app.
 
     private void enterBrowsing() {
         browsing = true;
-        pageArea.requestFocus();
         InputMethodManager imm = getSystemService(InputMethodManager.class);
         if (imm != null) imm.hideSoftInputFromWindow(address.getWindowToken(), 0);
-        cursor.setVisibility(View.VISIBLE);
+        if (current != null) current.web.requestFocus();
     }
 
     private void enterToolbar() {
@@ -401,47 +400,20 @@ public class BrowserActivity extends Activity implements Tab.Host, RemoteServer.
     public boolean dispatchKeyEvent(KeyEvent e) {
         int code = e.getKeyCode();
         boolean down = e.getAction() == KeyEvent.ACTION_DOWN;
-        if (!browsing) {
-            // Leaving the toolbar downwards returns to the page.
-            if (down && code == KeyEvent.KEYCODE_DPAD_DOWN && toolbar.findFocus() != null && notice.getVisibility() != View.VISIBLE) {
-                enterBrowsing();
-                return true;
-            }
-            if (down && code == KeyEvent.KEYCODE_BACK && notice.getVisibility() == View.VISIBLE) {
-                hideNotice();
-                return true;
-            }
-            if (down && code == KeyEvent.KEYCODE_BACK && toolbar.findFocus() != null) {
+        if (down && current != null) current.userAction();
+        boolean inToolbar = toolbar.findFocus() != null;
+        if (notice.getVisibility() == View.VISIBLE && down && code == KeyEvent.KEYCODE_BACK) {
+            hideNotice();
+            return true;
+        }
+        if (inToolbar) {
+            if (down && (code == KeyEvent.KEYCODE_DPAD_DOWN || code == KeyEvent.KEYCODE_BACK) && !editing) {
                 enterBrowsing();
                 return true;
             }
             return super.dispatchKeyEvent(e);
         }
-        current.userAction();
         switch (code) {
-            case KeyEvent.KEYCODE_DPAD_UP:
-            case KeyEvent.KEYCODE_DPAD_DOWN:
-            case KeyEvent.KEYCODE_DPAD_LEFT:
-            case KeyEvent.KEYCODE_DPAD_RIGHT:
-                if (down) {
-                    int dx = code == KeyEvent.KEYCODE_DPAD_LEFT ? -1 : code == KeyEvent.KEYCODE_DPAD_RIGHT ? 1 : 0;
-                    int dy = code == KeyEvent.KEYCODE_DPAD_UP ? -1 : code == KeyEvent.KEYCODE_DPAD_DOWN ? 1 : 0;
-                    float scroll = cursor.moveByKey(dx, dy, code, e.getRepeatCount() > 0);
-                    if (scroll < 0 && !current.web.canScrollVertically(-1)) {
-                        enterToolbar();
-                    } else if (scroll != 0) {
-                        scrollPage(scroll * 3);
-                    } else {
-                        cursor.hover(current.web);
-                    }
-                }
-                return true;
-            case KeyEvent.KEYCODE_DPAD_CENTER:
-            case KeyEvent.KEYCODE_ENTER:
-            case KeyEvent.KEYCODE_NUMPAD_ENTER:
-                if (down && e.getRepeatCount() == 0) cursor.tap(current.web, true);
-                else if (!down) cursor.tap(current.web, false);
-                return true;
             case KeyEvent.KEYCODE_BACK:
                 if (!down) back();
                 return true;
@@ -456,6 +428,12 @@ public class BrowserActivity extends Activity implements Tab.Host, RemoteServer.
             case KeyEvent.KEYCODE_CHANNEL_UP:
                 if (down) scrollPage(-pageArea.getHeight() * 0.8f);
                 return true;
+            case KeyEvent.KEYCODE_DPAD_UP: {
+                // Up at the very top of a page (nothing left to move to) goes to the toolbar.
+                boolean handled = super.dispatchKeyEvent(e);
+                if (down && !handled && !current.web.canScrollVertically(-1)) enterToolbar();
+                return true;
+            }
             default:
                 return super.dispatchKeyEvent(e);
         }
@@ -468,21 +446,8 @@ public class BrowserActivity extends Activity implements Tab.Host, RemoteServer.
         else moveTaskToBack(true);
     }
 
-    /** Scrolls whatever is under the pointer, like a mouse wheel; falls back to the whole page. */
     private void scrollPage(float pixels) {
-        long now = SystemClock.uptimeMillis();
-        MotionEvent.PointerProperties props = new MotionEvent.PointerProperties();
-        props.toolType = MotionEvent.TOOL_TYPE_MOUSE;
-        MotionEvent.PointerCoords coords = new MotionEvent.PointerCoords();
-        coords.x = cursor.x();
-        coords.y = cursor.y();
-        coords.setAxisValue(MotionEvent.AXIS_VSCROLL, -pixels / ui.dp(48));
-        MotionEvent ev = MotionEvent.obtain(now, now, MotionEvent.ACTION_SCROLL, 1,
-                new MotionEvent.PointerProperties[]{props}, new MotionEvent.PointerCoords[]{coords},
-                0, 0, 1f, 1f, 0, 0, InputDevice.SOURCE_MOUSE, 0);
-        boolean handled = current.web.dispatchGenericMotionEvent(ev);
-        ev.recycle();
-        if (!handled) current.web.scrollBy(0, Math.round(pixels));
+        current.web.scrollBy(0, Math.round(pixels));
     }
 
     private static String ellipsize(String s, int max) {
@@ -490,12 +455,13 @@ public class BrowserActivity extends Activity implements Tab.Host, RemoteServer.
         return s.length() <= max ? s : s.substring(0, max - 1) + "…";
     }
 
-    // ---------- RemoteServer.Commands (called on the UI thread) ----------
+    // ---------- RemoteServer.Commands: Synced on your phone (called on the UI thread) ----------
 
     @Override
     public void go(String input) {
         String target = prefs.toUrl(input);
         if (target != null) {
+            hideNotice();
             current.load(target);
             enterBrowsing();
         }
@@ -503,6 +469,7 @@ public class BrowserActivity extends Activity implements Tab.Host, RemoteServer.
 
     @Override
     public void navigate(String action) {
+        current.userAction();
         switch (action) {
             case "back": back(); break;
             case "forward": if (current.web.canGoForward()) current.web.goForward(); break;
@@ -514,8 +481,15 @@ public class BrowserActivity extends Activity implements Tab.Host, RemoteServer.
                 if (current.host() != null) {
                     prefs.toggleShields(current.host());
                     current.web.reload();
+                    updateChrome();
                 }
                 break;
+            case "notice-go":
+                if (notice.getVisibility() == View.VISIBLE && noticeGo.getVisibility() == View.VISIBLE) noticeGo.performClick();
+                break;
+            case "notice-stay": hideNotice(); break;
+            case "top": current.web.pageUp(true); break;
+            case "bottom": current.web.pageDown(true); break;
             default: break;
         }
     }
@@ -526,20 +500,8 @@ public class BrowserActivity extends Activity implements Tab.Host, RemoteServer.
     }
 
     @Override
-    public void pointer(float dx, float dy) {
-        if (!browsing) enterBrowsing();
-        current.userAction();
-        float scroll = cursor.moveBy(dx, dy);
-        if (scroll != 0) scrollPage(scroll * 2);
-        else cursor.hover(current.web);
-    }
-
-    @Override
-    public void click() {
-        if (!browsing) enterBrowsing();
-        current.userAction();
-        cursor.tap(current.web, true);
-        cursor.tap(current.web, false);
+    public void closeTabAt(int index) {
+        if (index >= 0 && index < tabs.size()) closeTab(tabs.get(index));
     }
 
     @Override
@@ -558,7 +520,6 @@ public class BrowserActivity extends Activity implements Tab.Host, RemoteServer.
         current.web.dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN, keyCode));
         current.web.dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_UP, keyCode));
     }
-
     @Override
     public String state() {
         org.json.JSONObject o = new org.json.JSONObject();
@@ -579,6 +540,9 @@ public class BrowserActivity extends Activity implements Tab.Host, RemoteServer.
             o.put("shields", current == null || current.shieldsOn());
             o.put("canBack", current != null && current.web.canGoBack());
             o.put("progress", current == null ? 100 : current.web.getProgress());
+            boolean showingNotice = notice.getVisibility() == View.VISIBLE;
+            o.put("notice", showingNotice ? noticeText.getText().toString() : "");
+            o.put("noticeCanGo", showingNotice && noticeGo.getVisibility() == View.VISIBLE);
         } catch (org.json.JSONException ignored) {
         }
         return o.toString();

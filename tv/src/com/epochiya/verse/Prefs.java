@@ -23,7 +23,6 @@ final class Prefs {
     static final String TEXT_SIZE = "textSize";
     static final String REDIRECT_SHIELD = "redirectShield";
     static final String COSMETIC = "cosmetic";
-    static final String CURSOR_SPEED = "cursorSpeed";
 
     static final int[] ACCENT_COLORS = {0xFFFB923C, 0xFF2DD4BF, 0xFF60A5FA, 0xFFA78BFA, 0xFFFB7185, 0xFFA3E635};
     static final String[] ACCENT_NAMES = {"Ember", "Teal", "Blue", "Violet", "Rose", "Lime"};
@@ -39,7 +38,6 @@ final class Prefs {
     static final String[] TEXT_SIZE_NAMES = {"100%", "125%", "150%", "175%"};
     static final int[] TEXT_SIZES = {100, 125, 150, 175};
     static final String[] COSMETIC_NAMES = {"Strict (hide everywhere)", "Site rules only"};
-    static final String[] CURSOR_SPEED_NAMES = {"Slow", "Normal", "Fast"};
     static final String[] ON_OFF = {"Off", "On"};
 
     static final String[][] DEFAULT_DIAL = {
@@ -66,8 +64,7 @@ final class Prefs {
             case CLEAR_ON_EXIT:
             case JAVASCRIPT:
             case REDIRECT_SHIELD: return sp.getInt(key, 1);
-            case TEXT_SIZE:
-            case CURSOR_SPEED: return sp.getInt(key, 1);
+            case TEXT_SIZE: return sp.getInt(key, 1);
             default: return sp.getInt(key, 0);
         }
     }
@@ -88,9 +85,6 @@ final class Prefs {
         return TEXT_SIZES[get(TEXT_SIZE) % TEXT_SIZES.length];
     }
 
-    float cursorSpeed() {
-        return new float[]{0.7f, 1f, 1.5f}[get(CURSOR_SPEED) % 3];
-    }
 
     /** Turns what was typed in the address bar into a URL: a web address, or a private search. */
     String toUrl(String input) {
