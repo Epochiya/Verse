@@ -16,6 +16,7 @@ import android.view.ViewGroup;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
 import android.webkit.CookieManager;
+import android.webkit.WebChromeClient;
 import android.webkit.WebStorage;
 import android.webkit.WebView;
 import android.widget.EditText;
@@ -56,6 +57,9 @@ public class BrowserActivity extends Activity implements Tab.Host, RemoteServer.
     private boolean browsing = true;
     private boolean editing;
     private RemoteServer remote;
+    private FrameLayout root;
+    private View fullView;
+    private WebChromeClient.CustomViewCallback fullCallback;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -114,7 +118,7 @@ public class BrowserActivity extends Activity implements Tab.Host, RemoteServer.
     private void buildUi() {
         ui = new Ui(this, prefs);
         builtRev = prefs.rev();
-        FrameLayout root = new FrameLayout(this);
+        root = new FrameLayout(this);
         root.setBackgroundColor(Ui.BG);
 
         LinearLayout column = new LinearLayout(this);
@@ -401,6 +405,13 @@ public class BrowserActivity extends Activity implements Tab.Host, RemoteServer.
         int code = e.getKeyCode();
         boolean down = e.getAction() == KeyEvent.ACTION_DOWN;
         if (down && current != null) current.userAction();
+        if (fullView != null) {
+            if (code == KeyEvent.KEYCODE_BACK) {
+                if (!down) exitFullscreen();
+                return true;
+            }
+            return super.dispatchKeyEvent(e);
+        }
         boolean inToolbar = toolbar.findFocus() != null;
         if (notice.getVisibility() == View.VISIBLE && down && code == KeyEvent.KEYCODE_BACK) {
             hideNotice();
@@ -437,6 +448,50 @@ public class BrowserActivity extends Activity implements Tab.Host, RemoteServer.
             default:
                 return super.dispatchKeyEvent(e);
         }
+    }
+
+    // ---------- fullscreen video ----------
+
+    @Override
+    public void onFullscreen(View view, WebChromeClient.CustomViewCallback callback) {
+        if (fullView != null) {
+            callback.onCustomViewHidden();
+            return;
+        }
+        fullView = view;
+        fullCallback = callback;
+        view.setBackgroundColor(0xFF000000);
+        root.addView(view, new FrameLayout.LayoutParams(MATCH, MATCH));
+        root.getChildAt(0).setVisibility(View.INVISIBLE);
+        hideSystemBars(true);
+        view.setFocusable(true);
+        view.requestFocus();
+    }
+
+    @Override
+    public void onExitFullscreen() {
+        if (fullView == null) return;
+        root.removeView(fullView);
+        fullView = null;
+        fullCallback = null;
+        root.getChildAt(0).setVisibility(View.VISIBLE);
+        hideSystemBars(false);
+        if (current != null) current.web.requestFocus();
+    }
+
+    /** Back pressed in fullscreen: tell the page, then tear down (the page may not call onHideCustomView). */
+    private void exitFullscreen() {
+        WebChromeClient.CustomViewCallback cb = fullCallback;
+        onExitFullscreen();
+        if (cb != null) cb.onCustomViewHidden();
+    }
+
+    @SuppressWarnings("deprecation")
+    private void hideSystemBars(boolean on) {
+        getWindow().getDecorView().setSystemUiVisibility(on
+                ? View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                        | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                : 0);
     }
 
     private void back() {

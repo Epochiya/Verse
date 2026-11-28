@@ -43,6 +43,12 @@ final class Tab {
         void onRedirectBlocked(Tab tab, String url, String reason);
 
         void onCloseRequested(Tab tab);
+
+        /** A video (or any element) asked to go fullscreen; show {@code view} over everything. */
+        void onFullscreen(View view, WebChromeClient.CustomViewCallback callback);
+
+        /** The page left fullscreen on its own. */
+        void onExitFullscreen();
     }
 
     private static final long GESTURE_WINDOW_MS = 1500;
@@ -288,6 +294,16 @@ final class Tab {
             transport.setWebView(child);
             resultMsg.sendToTarget();
             return true;
+        }
+
+        @Override
+        public void onShowCustomView(View view, CustomViewCallback callback) {
+            host.onFullscreen(view, callback);
+        }
+
+        @Override
+        public void onHideCustomView() {
+            host.onExitFullscreen();
         }
 
         @Override
