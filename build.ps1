@@ -1,6 +1,5 @@
 # Builds Verse without Gradle:
 #   tv/     -> Verse.apk        (the browser for Android TV)
-#   remote/ -> VerseRemote.apk  (phone app; bundles Verse.apk so it can install/update it on the TV)
 # Signing: set SIGNING_KEYSTORE (.jks) and SIGNING_PASS. Without them a throwaway debug key is created.
 # Works on Windows PowerShell 5.1 and PowerShell 7 (Linux CI).
 param(
@@ -85,15 +84,6 @@ function Build-Apk([string]$module, [string]$apkName, [int]$minSdk, [int]$target
 if (Test-Path $out) { Get-ChildItem $out -Exclude 'debug.jks' | Remove-Item -Recurse -Force }
 New-Item -ItemType Directory -Force $out | Out-Null
 
-# 1. The TV browser
+# The TV browser
 $verse = Build-Apk 'tv' 'Verse.apk' 23 30 $null
-$assets = Join-Path $out 'remote-assets'
-New-Item -ItemType Directory -Force $assets | Out-Null
-Copy-Item $verse (Join-Path $assets 'Verse.apk')
-
-# 2. The phone remote
-if (Test-Path (Join-Path $root 'remote\src')) {
-    $remote = Build-Apk 'remote' 'VerseRemote.apk' 26 34 $assets
-    Write-Host "Built: $remote"
-}
 Write-Host "Built: $verse"

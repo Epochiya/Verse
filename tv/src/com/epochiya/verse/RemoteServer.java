@@ -16,14 +16,15 @@ import java.net.Socket;
 import java.nio.charset.StandardCharsets;
 
 /**
- * Lets Verse Remote drive the browser. Listens on 127.0.0.1 only, so it is unreachable from the network;
- * the phone reaches it through its ADB connection to the TV. Every session must first present the one-time
+ * Lets the Synced phone app drive the browser. Listens on 127.0.0.1 only, so it is unreachable from the network;
+ * Synced reaches it through its ADB connection to the TV. Every session must first present the one-time
  * token that the phone handed to {@link RemoteAuthReceiver} (which only the ADB shell can call), so other
  * apps on the TV can't control the browser either.
  *
  * Protocol: one JSON object per line. Phone → TV: {"t":"auth","token":..}, {"t":"go","q":..},
- * {"t":"nav","a":"back|forward|reload|home|newtab|closetab|shields"}, {"t":"tab","i":n},
- * {"t":"move","dx":..,"dy":..}, {"t":"click"}, {"t":"scroll","px":..}, {"t":"type","s":..}, {"t":"key","code":n}.
+ * {"t":"nav","a":"back|forward|reload|home|newtab|closetab|shields|notice-go|notice-stay|top|bottom"},
+ * {"t":"tab","i":n}, {"t":"close","i":n}, {"t":"scroll","px":..}, {"t":"type","s":..}, {"t":"key","code":n}.
+ * The pointer itself is Synced's system-wide one, so Verse has no cursor of its own.
  * TV → phone: {"t":"state",...} after every change.
  */
 final class RemoteServer {
@@ -36,9 +37,7 @@ final class RemoteServer {
 
         void selectTab(int index);
 
-        void pointer(float dx, float dy);
-
-        void click();
+        void closeTabAt(int index);
 
         void scroll(float pixels);
 
@@ -140,8 +139,7 @@ final class RemoteServer {
             case "go": commands.go(m.optString("q")); break;
             case "nav": commands.navigate(m.optString("a")); break;
             case "tab": commands.selectTab(m.optInt("i", -1)); break;
-            case "move": commands.pointer((float) m.optDouble("dx", 0), (float) m.optDouble("dy", 0)); break;
-            case "click": commands.click(); break;
+            case "close": commands.closeTabAt(m.optInt("i", -1)); break;
             case "scroll": commands.scroll((float) m.optDouble("px", 0)); break;
             case "type": commands.type(m.optString("s")); break;
             case "key": commands.key(m.optInt("code")); break;

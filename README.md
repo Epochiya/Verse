@@ -1,6 +1,8 @@
 # Verse
 
-A private, lightweight web browser for Android TV and Google TV (about 60 KB), plus **Verse Remote**, a phone app to drive it.
+A private, lightweight web browser for **Android TV and Google TV** (about 60 KB). Control it from your phone with **[Synced](https://github.com/Epochiya/Synced)**.
+
+> **Verse.apk is the TV app.** Install it on the TV, not your phone. For phone control, install Synced on the phone.
 
 ## Privacy and protection
 
@@ -25,21 +27,16 @@ A private, lightweight web browser for Android TV and Google TV (about 60 KB), p
 
 ## Using it on a TV
 
-- **Pointer:** the arrows move it (it speeds up while you hold), OK clicks, and pushing against the top or bottom of the page scrolls.
-- **Menu**, or holding Up at the top of the page, goes to the toolbar: back, forward, reload, home, address bar, Shields, tabs and settings.
-- **Settings:** search engine (DuckDuckGo by default, or Brave Search, Startpage, Mojeek or Google), desktop or mobile sites, text size, pointer speed, accent color, and all the privacy options above.
+- **TV remote:** the arrows move between links and buttons and scroll the page. Menu, or Up at the top of a page, goes to the toolbar: back, forward, reload, home, address bar, Shields, tabs and settings. There's no on-screen cursor.
+- **Synced on your phone:** it controls Verse fully.
+  - The **Browser** tab has the address and search bar, back, forward, reload, home, new tab, the tab list (switch or close), the Shields toggle, and answers to Verse's redirect, pop-up and download warnings.
+  - The **Touchpad** tab gives you a real pointer and a scroll wheel inside Verse.
+  - The keyboard button types into page fields.
 
-## Verse Remote (phone or tablet)
+  Synced can also install Verse on the TV for you.
+- **Settings:** search engine (DuckDuckGo by default, or Brave Search, Startpage, Mojeek or Google), desktop or mobile sites, text size, accent color, and all the privacy options above.
 
-- **Controls:** type addresses and searches on your phone, plus back, forward, reload, home, the Shields toggle, new tab, a tab list, a touchpad for the pointer, and typing into page fields.
-- **Connection:** it uses the TV's debugging connection (ADB) over your local network or your phone's hotspot. It installs or updates Verse on the TV by itself.
-- **Security:** Verse's control port listens only on the TV's loopback interface. Each session needs a fresh random token, which only the ADB shell can hand to Verse, so other apps on the TV can't control it.
-
-### Setup
-
-1. On the TV, go to **Settings → Device Preferences → About** and click **Build** 7 times.
-2. In **Developer options**, turn on **USB debugging** (and **Network debugging** if your TV lists it).
-3. Open Verse Remote, pick your TV, and accept **"Allow USB debugging?"** on the TV once. Tick **Always allow**.
+**How Synced connects:** Verse's control port listens only on the TV's loopback interface. Each Synced session hands Verse a fresh random token through ADB, which only the ADB shell can do, so other apps on the TV can't control it.
 
 ## Build
 
@@ -49,7 +46,7 @@ The build doesn't use Gradle. It needs JDK 11+ and an Android SDK with `build-to
 ./build.ps1
 ```
 
-This builds `build/Verse.apk` (TV) and `build/VerseRemote.apk` (phone, with Verse bundled). Set `SIGNING_KEYSTORE` and `SIGNING_PASS` to sign with your own key. Otherwise the build creates a throwaway debug key.
+This builds `build/Verse.apk`. Set `SIGNING_KEYSTORE` and `SIGNING_PASS` to sign with your own key. Otherwise the build creates a throwaway debug key.
 
 ## Credits
 

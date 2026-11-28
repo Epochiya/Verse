@@ -78,7 +78,6 @@ public class SettingsActivity extends Activity {
         option(ui, "Search engine", Prefs.SEARCH, Prefs.SEARCH_NAMES);
         option(ui, "Sites", Prefs.SITE_MODE, Prefs.SITE_MODE_NAMES);
         option(ui, "Text size", Prefs.TEXT_SIZE, Prefs.TEXT_SIZE_NAMES);
-        option(ui, "Pointer speed", Prefs.CURSOR_SPEED, Prefs.CURSOR_SPEED_NAMES);
 
         section(ui, "Look");
         option(ui, "Accent color", Prefs.ACCENT, Prefs.ACCENT_NAMES);
@@ -87,8 +86,8 @@ public class SettingsActivity extends Activity {
         about.setText("Verse blocks ads, trackers, malware and phishing with EasyList, EasyPrivacy, uBlock Origin's lists, "
                 + "Peter Lowe's list, URLhaus and EasyList Cookie, updated every few days. It sends Do Not Track and Global "
                 + "Privacy Control, turns off Google Safe Browsing (which reports the sites you visit), and never asks for "
-                + "your location, camera or microphone.\n\nRemote: on the TV, hold Up at the top of a page or press Menu to "
-                + "reach the toolbar.");
+                + "your location, camera or microphone.\n\nRemote: arrows move between links, Up at the top of a page or Menu "
+                + "reaches the toolbar. For a pointer, keyboard and full control from your phone, use the Synced app.");
         about.setPadding(ui.dp(4), ui.dp(24), ui.dp(4), 0);
         list.addView(about);
 
