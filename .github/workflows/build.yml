@@ -1,0 +1,49 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Make sure the SDK pieces are present
+        run: |
+          SDKM="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          [ -d "$ANDROID_HOME/build-tools/34.0.0" ] || "$SDKM" "build-tools;34.0.0"
+          [ -d "$ANDROID_HOME/platforms/android-35" ] || "$SDKM" "platforms;android-35"
+
+      # Optional: repository secrets SIGNING_KEYSTORE_B64 (base64 of a .jks) and SIGNING_PASS.
+      # Without them the build signs with a throwaway debug key.
+      - name: Load signing key
+        env:
+          KEYSTORE_B64: ${{ secrets.SIGNING_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
+            echo "SIGNING_KEYSTORE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+          fi
+
+      - name: Build
+        shell: pwsh
+        env:
+          SIGNING_PASS: ${{ secrets.SIGNING_PASS }}
+        run: ./build.ps1 -VersionCode ${{ github.run_number }} -VersionName "1.${{ github.run_number }}"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Verse
+          path: |
+            build/Verse.apk
+            build/VerseRemote.apk
+          if-no-files-found: error
