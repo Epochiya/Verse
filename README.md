@@ -28,6 +28,7 @@ A private, lightweight web browser for **Android TV and Google TV** (about 60 KB
 ## Using it on a TV
 
 - **TV remote:** the arrows move between links and buttons and scroll the page. Menu, or Up at the top of a page, goes to the toolbar: back, forward, reload, home, address bar, Shields, tabs and settings. There's no on-screen cursor.
+- **Full-screen video:** the full-screen button in YouTube and other players fills the whole TV, with no toolbar or status bar. Back returns to the page and the video keeps playing.
 - **Synced on your phone:** it controls Verse fully.
   - The **Browser** tab has the address and search bar, back, forward, reload, home, new tab, the tab list (switch or close), the Shields toggle, and answers to Verse's redirect, pop-up and download warnings.
   - The **Touchpad** tab gives you a real pointer and a scroll wheel inside Verse.
